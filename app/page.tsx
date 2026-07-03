@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import BirthdayCard from "./components/first_card";
 
 export default function Home() {
 const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -203,22 +204,25 @@ return () => {
 
 }, []);
 
-return ( <main className="fixed inset-0 bg-[#05070c] overflow-hidden">
-{!showHello && ( <canvas ref={canvasRef} className="block w-full h-full" />
-)}
+return (
+  <main className="fixed inset-0 bg-[#05070c] overflow-hidden">
 
+    {/* Canvas layer */}
+    {!showHello && (
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full z-0"
+      />
+    )}
 
-  {/* ✅ ONLY render when needed */}
-  {showHello && (
-    <div className="absolute inset-0 flex items-center justify-center">
-      <h1 className="text-white text-3xl sm:text-5xl md:text-6xl font-bold tracking-wide">
-        Hello World
-      </h1>
-    </div>
-  )}
-</main>
+    {/* UI layer */}
+    {showHello && (
+      <div className="absolute inset-0 flex items-center justify-center z-10 px-4">
+        <BirthdayCard />
+      </div>
+    )}
 
-
+  </main>
 );
 }
 
