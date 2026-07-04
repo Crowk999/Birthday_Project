@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import FloatingBlocksPage from "./floating";
 
 /**
  * Design notes:
@@ -40,8 +41,9 @@ const PHOTO_TILTS = [-6, 4, -4];
 export default function BirthdayCard() {
   const [dodgeCount, setDodgeCount] = useState(0);
   const [noPos, setNoPos] = useState({ x: 0, y: 0 });
-  const [revealed, setRevealed] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [revealed, setRevealed] = useState(false); // controls the on-card bloom + petals moment
+  const [showBlocks, setShowBlocks] = useState(false); // controls the full-page switch
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const stars = useMemo(
     () =>
@@ -102,6 +104,11 @@ export default function BirthdayCard() {
     setNoPos({ x, y });
     setDodgeCount((c) => Math.min(c + 1, NO_REACTIONS.length - 1));
   };
+
+  // Full-page takeover — rendered instead of the card, not nested inside it.
+  if (showBlocks) {
+    return <FloatingBlocksPage onContinue={() => { setShowBlocks(false); setRevealed(false); }} />;
+  }
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#07070d] px-3 py-8 sm:px-4 sm:py-10 text-white flex items-center justify-center font-[Quicksand]">
@@ -409,7 +416,13 @@ export default function BirthdayCard() {
                   className="relative flex items-center justify-center gap-5 sm:gap-8 h-20"
                 >
                   <button
-                    onClick={() => setRevealed(true)}
+                    onClick={() => {
+                      setRevealed(true);
+                      // let the bloom + petals play for a beat, then move to the 3D page
+                      setTimeout(() => {
+                        setShowBlocks(true);
+                      }, 1400);
+                    }}
                     className="relative px-7 sm:px-9 py-3 rounded-full text-sm sm:text-base font-semibold text-[#0c0d18] bg-gradient-to-r from-[#f2c879] to-[#e8909e] shadow-[0_8px_30px_rgba(242,200,121,0.35)] transition-transform hover:scale-105 active:scale-95"
                   >
                     <span className="flex items-center gap-1.5">yes 💛</span>
@@ -430,7 +443,15 @@ export default function BirthdayCard() {
                 </div>
               </>
             ) : (
-              <div>hello</div>
+              <div className="relative mt-7" style={{ animation: "riseIn 0.6s ease-out" }}>
+                <p className="font-display italic text-lg sm:text-xl text-[#f2c879]">
+                  knew you'd say yes 💛
+                </p>
+                <p className="mt-2 text-xs sm:text-sm text-white/50">
+                  hope this made you smile, even a little.
+                </p>
+                {/* TODO: add the actual gift / surprise reveal content here later */}
+              </div>
             )}
           </div>
         </div>
