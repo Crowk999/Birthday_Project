@@ -1,1 +1,1 @@
-It's just frontend only no backend.
+It's just frontend only no backend. NextJS Tailwind CSS, Framer motion and Three js used.It has animations too
