@@ -1,26 +1,13 @@
 import { useMemo, useRef, useState } from "react";
 import FloatingBlocksPage from "./floating";
 
-/**
- * Design notes:
- * - Palette: near-black indigo night (#0a0b14 → #050509), warm candlelight
- *   gold (#f2c879) and dusty rose (#e8909e), moon-glow blue (#7fa8c9),
- *   cream (#f2e6c2), soft sage (#9dbf9e) and caramel (#c9a27a) round out
- *   the bunting/photo accents.
- * - Type: "Cormorant Garamond" (serif, romantic) for display + message,
- *   "Quicksand" (rounded sans) for labels/buttons — loaded via Google Fonts.
- * - Signature moments: a hand-strung "HAPPY BIRTHDAY" bunting banner that
- *   sways letter by letter, a photo garland clipped to a string with a
- *   little spark that travels along it to tie the photos together, a
- *   sleepy teddy bear tucked beside them, and the night-garden flower
- *   that blooms open on "yes".
- */
+
 
 // 👉 PASTE YOUR IMAGEKIT.IO PHOTO LINKS HERE (leave "" for a placeholder slot)
 const PHOTO_URLS = [
-  "", // photo 1
-  "", // photo 2
-  "", // photo 3
+  "https://ik.imagekit.io/8pckwj2wc/Luffy_t5Zrdk7OJ.jpg?updatedAt=1778833496470", // photo 1
+  "https://ik.imagekit.io/8pckwj2wc/Shanks_pz_TqPQM-.jpg?updatedAt=1778344829158", // photo 2
+  "https://ik.imagekit.io/8pckwj2wc/Ash%20Ketchum.jpg?updatedAt=1769602867321", // photo 3
 ];
 
 const NO_REACTIONS = [
@@ -111,7 +98,10 @@ export default function BirthdayCard() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#07070d] px-3 py-8 sm:px-4 sm:py-10 text-white flex items-center justify-center font-[Quicksand]">
+    <div
+      className="relative h-screen w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-[#07070d] px-3 py-8 sm:px-4 sm:py-10 text-white flex items-start sm:items-center justify-center font-[Quicksand]"
+      style={{ WebkitOverflowScrolling: "touch" }}
+    >
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Quicksand:wght@400;500;600;700&display=swap');
 
@@ -196,7 +186,7 @@ export default function BirthdayCard() {
       `}</style>
 
       {/* ---------- NIGHT SKY BACKGROUND ---------- */}
-      <div className="pointer-events-none absolute inset-0">
+      <div className="pointer-events-none fixed inset-0">
         <div className="absolute inset-0 bg-gradient-to-b from-[#0d0f1f] via-[#0a0b16] to-[#050509]" />
 
         {/* soft drifting aurora glow for extra background motion */}
