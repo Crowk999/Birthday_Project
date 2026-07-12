@@ -1,27 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
-/**
- * FloatingBlocksPage — "a little world for you"
- *
- *   [ teddy ]  [ headline ]  [ subtitle ]
- *   ---------- memories -----------------   <- swipeable polaroids
- *   ---------- little notes -------------   <- swipeable sticky notes
- *   ---------- one glowing button -------   <- the only way forward
- *
- * Complete redesign from the coverflow-cards version:
- *  - dark, warm palette (charcoal + gold/rose/clay) — no blue accent
- *  - photos are a plain scroll-snap strip, not custom drag code, so
- *    it's naturally smooth and bug-free on mobile
- *  - notes use a handwritten display font for a personal feel
- *  - a single CTA card replaces the three wish-cards; it gets a subtle
- *    pointer-driven tilt on desktop only (coarse pointers skip it)
- *  - page itself is the scroll container (h-screen + overflow-y-auto)
- *    so it works the same way whether this is mounted standalone or
- *    swapped in for another full-page view
- *
- * 👉 Drop your ImageKit.io URLs into MEMORIES below (leave "" for a
- *    placeholder slot). Edit NOTES for the little messages.
- */
 
 const MEMORIES: { url: string; caption: string }[] = [
   { url: "", caption: "our first coffee" },
@@ -38,6 +16,9 @@ const NOTES: { text: string; color: string }[] = [
 ];
 
 const TILTS = [-5, 3, -4, 5, -3, 4];
+
+const NOISE_BG =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
 function useCoarsePointer(): boolean {
   const [coarse, setCoarse] = useState(false);
@@ -83,7 +64,38 @@ function TeddyIcon({ className = "" }: { className?: string }) {
   );
 }
 
-function PolaroidPhoto({
+/** Small four-point sparkle used for the "wish stars" and the constellation. */
+function Sparkle({ className = "", opacity = 1 }: { className?: string; opacity?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} style={{ opacity }} fill="#f2e6c2" aria-hidden="true">
+      <path d="M12 0l1.8 8.2L22 10l-8.2 1.8L12 20l-1.8-8.2L2 10l8.2-1.8z" />
+    </svg>
+  );
+}
+
+/** A thin hand-drawn constellation under the headline — three wish stars, faintly linked. */
+function WishConstellation() {
+  return (
+    <div className="relative h-14 w-40 sm:h-16 sm:w-48">
+      <svg viewBox="0 0 200 60" className="absolute inset-0 h-full w-full overflow-visible">
+        <polyline
+          points="20,44 90,14 172,34"
+          fill="none"
+          stroke="#f2c879"
+          strokeOpacity="0.35"
+          strokeWidth="1"
+          strokeDasharray="3 5"
+          style={{ animation: "dashDrift 6s linear infinite" }}
+        />
+      </svg>
+      <Sparkle className="absolute left-[6%] top-[62%] h-3 w-3" opacity={0.85} />
+      <Sparkle className="absolute left-[42%] top-[8%] h-4 w-4 star-twinkle" opacity={0.95} />
+      <Sparkle className="absolute left-[82%] top-[48%] h-2.5 w-2.5" opacity={0.7} />
+    </div>
+  );
+}
+
+function FilmFrame({
   memory,
   tilt,
   index,
@@ -94,23 +106,32 @@ function PolaroidPhoto({
 }) {
   return (
     <div
-      className="float-item snap-center shrink-0"
+      className="float-item snap-center flex shrink-0 flex-col items-center gap-2"
       style={{ ["--tilt" as never]: `${tilt}deg`, animationDelay: `${index * 0.3}s` } as React.CSSProperties}
     >
-      <div className="w-[62vw] max-w-[190px] rounded-[4px] bg-[#f2ede0] p-2 pb-5 shadow-[0_14px_30px_rgba(0,0,0,0.5)] sm:w-[190px]">
-        <div className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-[2px] border border-dashed border-[#0c0d18]/15 bg-[#0c0d18]/10">
+      <div
+        className="w-[130px] rounded-[3px] p-[5px] sm:w-[150px]"
+        style={{ background: "#0b0a10", border: "1px solid rgba(242,200,121,0.28)" }}
+      >
+        <div className="flex aspect-[4/5] w-full items-center justify-center overflow-hidden rounded-[2px] bg-[#161119]">
           {memory.url ? (
-            <img src={memory.url} alt={memory.caption} loading="lazy" className="h-full w-full object-cover" />
+            <img
+              src={memory.url}
+              alt={memory.caption}
+              loading="lazy"
+              className="h-full w-full object-cover"
+              style={{ filter: "sepia(0.22) saturate(1.15) contrast(1.05)" }}
+            />
           ) : (
-            <span className="px-2 text-center text-[10px] leading-tight text-[#0c0d18]/40">
+            <span className="px-2 text-center text-[10px] leading-tight text-[#f2e6c2]/30">
               📷
               <br />
               add photo
             </span>
           )}
         </div>
-        <p className="font-display mt-2 truncate text-center text-[13px] italic text-[#0c0d18]/70">{memory.caption}</p>
       </div>
+      <span className="font-hand text-[15px] text-[#f2e6c2]/75">{memory.caption}</span>
     </div>
   );
 }
@@ -122,10 +143,14 @@ function StickyNote({ note, tilt, index }: { note: { text: string; color: string
       style={{ ["--tilt" as never]: `${tilt}deg`, animationDelay: `${index * 0.3}s` } as React.CSSProperties}
     >
       <div
-        className="font-hand relative w-[64vw] max-w-[220px] rounded-[6px] px-4 pb-4 pt-6 text-[17px] leading-snug text-[#241f1a] sm:w-full"
-        style={{ background: note.color }}
+        className="font-hand relative w-[62vw] max-w-[220px] px-4 pb-4 pt-6 text-[17px] leading-snug text-[#241f1a] shadow-[0_14px_26px_rgba(0,0,0,0.45)] sm:w-full"
+        style={{
+          background: note.color,
+          clipPath:
+            "polygon(1% 3%, 8% 0%, 22% 2%, 35% 0%, 50% 1.5%, 66% 0%, 80% 2%, 93% 0%, 100% 4%, 99% 96%, 90% 100%, 75% 98%, 60% 100%, 45% 98%, 30% 100%, 15% 98%, 0% 100%)",
+        }}
       >
-        <span className="absolute -top-2 left-1/2 h-4 w-10 -translate-x-1/2 -rotate-3 rounded-[2px] bg-white/50" />
+        <span className="absolute -top-2 left-1/2 h-4 w-10 -translate-x-1/2 -rotate-3 rounded-[2px] bg-white/55 shadow-sm" />
         {note.text}
       </div>
     </div>
@@ -151,7 +176,7 @@ function WishCTA({ onOpen, coarsePointer }: { onOpen: () => void; coarsePointer:
     const px = (e.clientX - rect.left) / rect.width - 0.5;
     const py = (e.clientY - rect.top) / rect.height - 0.5;
     raf.current = requestAnimationFrame(() => {
-      setTilt({ x: -py * 8, y: px * 8 });
+      setTilt({ x: -py * 7, y: px * 7 });
       raf.current = null;
     });
   };
@@ -163,18 +188,32 @@ function WishCTA({ onOpen, coarsePointer }: { onOpen: () => void; coarsePointer:
       ref={ref}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className="relative w-full max-w-sm rounded-[28px] p-[1.5px]"
+      className="relative flex w-full max-w-sm flex-col items-center"
       style={{
-        background: "linear-gradient(135deg, #f2c879, #e8909e, #c9a27a)",
         transform: `perspective(900px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
         transition: "transform 0.4s cubic-bezier(0.16,1,0.3,1)",
       }}
     >
-      <div className="cta-glow pointer-events-none absolute -inset-6 rounded-[36px] bg-gradient-to-br from-[#f2c879]/20 to-[#e8909e]/20 blur-2xl" />
-      <div className="relative rounded-[26px] bg-[#14111a]/95 px-6 py-8 text-center backdrop-blur-xl sm:px-9 sm:py-10">
-        <TeddyIcon className="teddy-bob mx-auto mb-3 h-12 w-12 sm:h-14 sm:w-14" />
-        <h2 className="font-display text-2xl italic text-[#f2e6c2] sm:text-3xl">ready for your wish?</h2>
-        <p className="mt-2 text-xs text-white/50 sm:text-sm">one tap, and it's yours.</p>
+      {/* breathing halo rings behind the medallion */}
+      <div className="pointer-events-none absolute -top-8 h-40 w-40 rounded-full" style={{ background: "radial-gradient(circle, rgba(242,200,121,0.16), transparent 70%)", animation: "haloBreathe 4.5s ease-in-out infinite" }} />
+      <div className="pointer-events-none absolute -top-8 h-40 w-40 rounded-full" style={{ border: "1px solid rgba(242,200,121,0.2)", animation: "haloBreathe 4.5s ease-in-out infinite 0.4s" }} />
+
+      <div
+        className="relative w-full rounded-[26px] px-6 py-8 text-center sm:px-9 sm:py-10"
+        style={{
+          background: "linear-gradient(165deg, rgba(24,20,30,0.92), rgba(11,10,16,0.95))",
+          border: "1px solid rgba(242,200,121,0.3)",
+          boxShadow: "0 30px 70px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05)",
+          backdropFilter: "blur(10px)",
+        }}
+      >
+        <div
+          className="pointer-events-none absolute inset-0 rounded-[26px] opacity-40"
+          style={{ background: "radial-gradient(circle at 50% 0%, rgba(242,200,121,0.14), transparent 65%)" }}
+        />
+        <TeddyIcon className="teddy-bob relative mx-auto mb-3 h-12 w-12 sm:h-14 sm:w-14" />
+        <h2 className="font-display relative text-2xl italic text-[#f2e6c2] sm:text-3xl">ready for your wish?</h2>
+        <p className="relative mt-2 text-xs text-white/50 sm:text-sm">one tap, and it's yours.</p>
         <button
           onClick={onOpen}
           className="relative mt-6 block w-full rounded-full bg-gradient-to-r from-[#f2c879] to-[#e8909e] px-8 py-3.5 text-sm font-semibold text-[#0c0d18] shadow-[0_10px_30px_rgba(242,200,121,0.35)] transition-transform hover:scale-[1.03] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c879] sm:text-base"
@@ -191,10 +230,10 @@ export default function FloatingBlocksPage({ onContinue = () => {} }: { onContin
 
   const stars = useMemo(
     () =>
-      Array.from({ length: coarsePointer ? 16 : 26 }).map(() => ({
-        top: Math.random() * 70,
+      Array.from({ length: coarsePointer ? 30 : 50 }).map(() => ({
+        top: Math.random() * 100,
         left: Math.random() * 100,
-        size: Math.random() * 1.5 + 0.6,
+        size: Math.random() * 1.4 + 0.5,
         dur: Math.random() * 3 + 2.5,
         delay: Math.random() * 5,
       })),
@@ -203,7 +242,7 @@ export default function FloatingBlocksPage({ onContinue = () => {} }: { onContin
 
   return (
     <div
-      className="relative h-screen w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-[#0b0a10] font-[Quicksand] text-white"
+      className="relative h-screen w-full overflow-y-auto overflow-x-hidden overscroll-contain bg-[#0a0910] font-[Quicksand] text-white"
       style={{ WebkitOverflowScrolling: "touch" }}
     >
       <style>{`
@@ -215,9 +254,15 @@ export default function FloatingBlocksPage({ onContinue = () => {} }: { onContin
           0%, 100% { opacity: 0.15; transform: scale(0.8); }
           50% { opacity: 1; transform: scale(1.15); }
         }
-        @keyframes auroraDrift {
-          0%, 100% { transform: translate(-6%, -4%) scale(1); }
-          50% { transform: translate(6%, 4%) scale(1.15); }
+        @keyframes moonGlow {
+          0%, 100% { filter: drop-shadow(0 0 12px rgba(242,200,121,0.5)); }
+          50% { filter: drop-shadow(0 0 22px rgba(242,200,121,0.8)); }
+        }
+        @keyframes shootingStar {
+          0% { transform: translate(0, 0); opacity: 0; }
+          4% { opacity: 1; }
+          16% { transform: translate(-200px, 120px); opacity: 0; }
+          100% { transform: translate(-200px, 120px); opacity: 0; }
         }
         @keyframes teddyBob {
           0%, 100% { transform: translateY(0) rotate(-3deg); }
@@ -231,11 +276,20 @@ export default function FloatingBlocksPage({ onContinue = () => {} }: { onContin
         }
         .float-item { animation: floatTilt 4.5s ease-in-out infinite; }
 
-        @keyframes ctaGlow {
-          0%, 100% { opacity: 0.5; }
-          50% { opacity: 1; }
+        @keyframes starTwinkle {
+          0%, 100% { opacity: 0.7; transform: scale(1) rotate(0deg); }
+          50% { opacity: 1; transform: scale(1.2) rotate(15deg); }
         }
-        .cta-glow { animation: ctaGlow 4s ease-in-out infinite; }
+        .star-twinkle { animation: starTwinkle 3s ease-in-out infinite; }
+
+        @keyframes dashDrift {
+          to { stroke-dashoffset: -32; }
+        }
+
+        @keyframes haloBreathe {
+          0%, 100% { transform: scale(0.9); opacity: 0.5; }
+          50% { transform: scale(1.15); opacity: 1; }
+        }
 
         @keyframes heroEnter {
           from { opacity: 0; transform: translateY(18px); }
@@ -251,17 +305,41 @@ export default function FloatingBlocksPage({ onContinue = () => {} }: { onContin
         }
       `}</style>
 
-      {/* fixed dark background — stays put while the page scrolls */}
+      {/* ---------- layered dark background ---------- */}
       <div className="pointer-events-none fixed inset-0">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#151019] via-[#0d0b12] to-[#07060a]" />
+        {/* multi-stop base — warmer near the bottom where the CTA sits */}
         <div
-          className="absolute -top-1/4 left-1/4 h-[70%] w-[70%] rounded-full bg-[#c9a27a]/10 blur-[100px]"
-          style={{ animation: "auroraDrift 16s ease-in-out infinite" }}
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(120% 70% at 50% -10%, #1c1524 0%, #0f0c15 45%, #0a0910 75%), linear-gradient(180deg, transparent 60%, #150f14 100%)",
+          }}
         />
+        {/* film-grain texture for depth instead of a flat gradient */}
+        <div className="absolute inset-0" style={{ backgroundImage: NOISE_BG, opacity: 0.05, mixBlendMode: "overlay" }} />
+
+        {/* two purposeful warm washes, not corner-blobs */}
         <div
-          className="absolute -right-1/4 bottom-0 h-[60%] w-[60%] rounded-full bg-[#e8909e]/10 blur-[100px]"
-          style={{ animation: "auroraDrift 20s ease-in-out infinite reverse" }}
+          className="absolute left-1/2 top-[6%] h-72 w-72 -translate-x-1/2 rounded-full bg-[#f2c879]/10 blur-[90px]"
         />
+        <div className="absolute bottom-0 left-1/2 h-64 w-[80%] -translate-x-1/2 rounded-full bg-[#e8909e]/10 blur-[100px]" />
+
+        {/* crescent moon */}
+        <div className="absolute right-6 top-8 h-11 w-11 sm:right-10 sm:top-10 sm:h-14 sm:w-14" style={{ animation: "moonGlow 5s ease-in-out infinite" }}>
+          <svg viewBox="0 0 100 100" className="h-full w-full">
+            <path
+              d="M62 8C40 8 22 26 22 50s18 42 40 42c8 0 15.5-2.3 21.8-6.3C67.5 90 55 94 41.5 94 15 94 4 68 4 50S15 6 41.5 6C55 6 67.5 10 83.8 14.3 77.5 10.3 70 8 62 8z"
+              fill="#f2e6c2"
+            />
+          </svg>
+        </div>
+
+        {/* shooting star, occasional */}
+        <div
+          className="absolute left-[70%] top-[20%] h-[1.5px] w-16 bg-gradient-to-l from-[#f2e6c2] to-transparent"
+          style={{ animation: "shootingStar 9s ease-in infinite 4s" }}
+        />
+
         {stars.map((s, i) => (
           <div
             key={i}
@@ -275,36 +353,61 @@ export default function FloatingBlocksPage({ onContinue = () => {} }: { onContin
             }}
           />
         ))}
+
+        {/* vignette to hold focus toward the center */}
+        <div
+          className="absolute inset-0"
+          style={{ background: "radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,0.55) 100%)" }}
+        />
       </div>
 
       <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-col items-center gap-14 px-4 py-12 sm:gap-16 sm:px-6 sm:py-16">
         {/* hero */}
-        <section className="hero-enter flex flex-col items-center gap-4 text-center">
+        <section className="hero-enter flex flex-col items-center gap-3 text-center">
           <TeddyIcon className="teddy-bob h-14 w-14 sm:h-16 sm:w-16" />
           <h1 className="font-display text-4xl italic leading-tight sm:text-5xl">
             <span style={{ color: "#f2c879" }}>a little</span> <span style={{ color: "#e8909e" }}>world</span>
             <br />
             <span className="text-[#f2e6c2]">for you</span>
           </h1>
+          <WishConstellation />
           <p className="max-w-xs text-sm text-white/55 sm:max-w-sm sm:text-base">
             a few memories, a few notes, and one thing waiting at the end.
           </p>
         </section>
 
-        {/* memories */}
+        {/* memories — hung filmstrip */}
         <section className="hero-enter w-full" style={{ animationDelay: "0.1s" }}>
           <SectionLabel>memories</SectionLabel>
-          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2">
-            {MEMORIES.map((m, i) => (
-              <PolaroidPhoto key={i} memory={m} tilt={TILTS[i % TILTS.length]} index={i} />
-            ))}
+          <div className="overflow-hidden rounded-[10px]" style={{ background: "#181119" }}>
+            <div
+              className="h-3"
+              style={{
+                backgroundImage: "radial-gradient(circle, #0a0910 38%, transparent 39%)",
+                backgroundSize: "16px 16px",
+                backgroundPosition: "4px 4px",
+              }}
+            />
+            <div className="no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto px-5 py-5">
+              {MEMORIES.map((m, i) => (
+                <FilmFrame key={i} memory={m} tilt={TILTS[i % TILTS.length]} index={i} />
+              ))}
+            </div>
+            <div
+              className="h-3"
+              style={{
+                backgroundImage: "radial-gradient(circle, #0a0910 38%, transparent 39%)",
+                backgroundSize: "16px 16px",
+                backgroundPosition: "4px 4px",
+              }}
+            />
           </div>
         </section>
 
         {/* notes */}
         <section className="hero-enter w-full" style={{ animationDelay: "0.2s" }}>
           <SectionLabel>little notes</SectionLabel>
-          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
             {NOTES.map((n, i) => (
               <StickyNote key={i} note={n} tilt={TILTS[(i + 2) % TILTS.length]} index={i} />
             ))}
@@ -312,7 +415,7 @@ export default function FloatingBlocksPage({ onContinue = () => {} }: { onContin
         </section>
 
         {/* the one way forward */}
-        <section className="hero-enter flex w-full flex-col items-center" style={{ animationDelay: "0.3s" }}>
+        <section className="hero-enter flex w-full flex-col items-center pt-2" style={{ animationDelay: "0.3s" }}>
           <WishCTA coarsePointer={coarsePointer} onOpen={() => onContinue("wish")} />
         </section>
 
